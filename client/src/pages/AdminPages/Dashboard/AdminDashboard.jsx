@@ -9,7 +9,11 @@ import { getAllWorks } from '../../../services/admin.service'; //re uso endpoint
 import ConfirmModal from '../../../components/ConfirmModalAdmin/ConfirmModal';
 import AddFlashModal from '../../../components/AddModals/AddFlashModal/AddFlashModal';
 import AddWorkModal from '../../../components/AddModals/AddWorkModal/AddWorkModal';
-import { createFlash, createWork } from '../../../services/admin.service';
+import BlogPostModal from '../../../components/AddModals/BlogPostModal/BlogPostModal';
+import {
+    createFlash, createWork, updateFlash, updateWork,
+    getBlogPostsAdmin, createBlogPost, updateBlogPost, deleteBlogPost, deleteBlogImage
+} from '../../../services/admin.service';
 import './dashboard.css';
 
 //Estados de los appointments
@@ -26,6 +30,7 @@ const Dashboard = () => {
     const [appointments, setAppointments] = useState([]);
     const [flashes, setFlashes] = useState([]);
     const [works, setWorks] = useState([]);
+    const [posts, setPosts] = useState([]);
 
     //Estado UI
     const [loading, setLoading] = useState(false);
@@ -34,6 +39,14 @@ const Dashboard = () => {
     //Estado para añadir flash y work
     const [showAddFlash, setShowAddFlash] = useState(false);
     const [showAddWork, setShowAddWork] = useState(false);
+
+    //Item que se esta editando (null = modal cerrado)
+    const [editingFlash, setEditingFlash] = useState(null);
+    const [editingWork, setEditingWork] = useState(null);
+
+    //Blog: showPostModal abre el modal; editingPost null = post nuevo
+    const [showPostModal, setShowPostModal] = useState(false);
+    const [editingPost, setEditingPost] = useState(null);
 
     //Estado para refresh appointments
     const [refreshAppointments, setRefreshAppointments] = useState(0);
@@ -79,6 +92,16 @@ const Dashboard = () => {
     [statusFilter, refreshAppointments]);
     useEffect(() => { fetchFlashes(); }, []);
     useEffect(() => { fetchWorks(); }, []);
+
+    const fetchPosts = async () => {
+        try {
+            const data = await getBlogPostsAdmin();
+            setPosts(data);
+        } catch (err) {
+            console.error('Error fetching blog posts:', err);
+        }
+    };
+    useEffect(() => { fetchPosts(); }, []);
 
     //LOGOUT
     const handleLogout = () => {
@@ -169,6 +192,56 @@ const Dashboard = () => {
         await createWork(formData);
         fetchWorks();
 };
+
+    //EDIT flash y work
+    const handleUpdateFlash = async (formData) => {
+        await updateFlash(editingFlash.flash_id, formData);
+        fetchFlashes();
+    };
+
+    const handleUpdateWork = async (formData) => {
+        await updateWork(editingWork.work_id, formData);
+        fetchWorks();
+    };
+
+    //BLOG
+    const openNewPost = () => {
+        setEditingPost(null);
+        setShowPostModal(true);
+    };
+
+    const openEditPost = (post) => {
+        setEditingPost(post);
+        setShowPostModal(true);
+    };
+
+    const closePostModal = () => {
+        setShowPostModal(false);
+        setEditingPost(null);
+        fetchPosts(); // refresca por si se borraron fotos
+    };
+
+    const handleSavePost = async (formData) => {
+        if (editingPost) {
+            await updateBlogPost(editingPost.post_id, formData);
+        } else {
+            await createBlogPost(formData);
+        }
+        fetchPosts();
+    };
+
+    const handleDeletePost = (id) => {
+        openModal('Delete this blog post and its photos?', async () => {
+            try {
+                await deleteBlogPost(id);
+                fetchPosts();
+            } catch (err) {
+                console.error('Error deleting post:', err);
+            } finally {
+                closeModal();
+            }
+        });
+    };
 
 const closeModal = () => {
     setModal({ isOpen: false, message: '', onConfirm: null });
@@ -303,6 +376,12 @@ const closeModal = () => {
                                                     {flash.is_available ? 'Disable' : 'Enable'}
                                                 </button>
                                                 <button
+                                                    className="btn-edit"
+                                                    onClick={() => setEditingFlash(flash)}
+                                                >
+                                                    Edit
+                                                </button>
+                                                <button
                                                     className="btn-delete"
                                                     onClick={() => handleDeleteFlash(flash.flash_id)}
                                                 >
@@ -343,12 +422,72 @@ const closeModal = () => {
                                             <div className="card-body">
                                                 <p className="card-name">{work.work_title}</p>
                                                 <p>{work.description}</p>
+                                                <span className="card-folder">
+                                                    {Number(work.category_id) === 2 ? 'Paints' : 'Tattoos'}
+                                                </span>
                                             </div>
                                             <div className="card-actions">
+                                                <button
+                                                    className="btn-edit"
+                                                    onClick={() => setEditingWork(work)}
+                                                >
+                                                    Edit
+                                                </button>
                                                 <button
                                                     className="btn-delete"
                                                     onClick={() => handleDeleteWork(work.work_id)}
                                                 >
+                                                    Delete
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+
+                {/* BLOG */}
+                <div className="accordion-item">
+                    <button
+                        className={`accordion-trigger ${openSection === 'blog' ? 'open' : ''}`}
+                        onClick={() => toggleSection('blog')}
+                    >
+                        <span>Blog</span>
+                        <span className="accordion-count">{posts.length}</span>
+                        <span className="accordion-arrow">{openSection === 'blog' ? '▲' : '▼'}</span>
+                    </button>
+
+                    {openSection === 'blog' && (
+                        <div className="accordion-content">
+                            <button className="btn-add" onClick={openNewPost}>
+                                + New Post
+                            </button>
+                            {posts.length === 0 ? (
+                                <p className="empty-msg">No blog posts yet.</p>
+                            ) : (
+                                <div className="grid">
+                                    {posts.map((post) => (
+                                        <div key={post.post_id} className={`card ${!post.is_published ? 'card-unavailable' : ''}`}>
+                                            {post.cover_img_url && (
+                                                <img src={post.cover_img_url} alt={post.title} className="card-img" />
+                                            )}
+                                            <div className="card-body">
+                                                <p className="card-name">{post.title}</p>
+                                                <p className="card-excerpt">{post.content}</p>
+                                                <span className={`status-badge ${post.is_published ? 'status-2' : 'status-3'}`}>
+                                                    {post.is_published ? 'Published' : 'Draft'}
+                                                </span>
+                                                <p className="card-date">
+                                                    {new Date(post.created_at).toLocaleDateString()} · {post.images?.length || 0} photos
+                                                </p>
+                                            </div>
+                                            <div className="card-actions">
+                                                <button className="btn-edit" onClick={() => openEditPost(post)}>
+                                                    Edit
+                                                </button>
+                                                <button className="btn-delete" onClick={() => handleDeletePost(post.post_id)}>
                                                     Delete
                                                 </button>
                                             </div>
@@ -377,6 +516,25 @@ const closeModal = () => {
                 isOpen={showAddWork}
                 onClose={() => setShowAddWork(false)}
                 onSuccess={handleCreateWork}
+            />
+            <AddFlashModal
+                isOpen={Boolean(editingFlash)}
+                initialData={editingFlash}
+                onClose={() => setEditingFlash(null)}
+                onSuccess={handleUpdateFlash}
+            />
+            <AddWorkModal
+                isOpen={Boolean(editingWork)}
+                initialData={editingWork}
+                onClose={() => setEditingWork(null)}
+                onSuccess={handleUpdateWork}
+            />
+            <BlogPostModal
+                isOpen={showPostModal}
+                initialData={editingPost}
+                onClose={closePostModal}
+                onSuccess={handleSavePost}
+                onDeleteImage={deleteBlogImage}
             />
         </div>
     );

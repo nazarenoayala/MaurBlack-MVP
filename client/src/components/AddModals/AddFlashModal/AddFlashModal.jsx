@@ -1,16 +1,35 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import './addFlashModal.css';
 
-const AddFlashModal = ({ isOpen, onClose, onSuccess }) => {
-    const [formData, setFormData] = useState({
-        flash_title: '',
-        price: '',
-        is_available: 1,
-        alt_text: '',
-    });
+const EMPTY_FORM = { flash_title: '', price: '', is_available: 1, alt_text: '' };
+
+// Sirve para crear (sin initialData) y para editar (con initialData = flash existente)
+const AddFlashModal = ({ isOpen, onClose, onSuccess, initialData = null }) => {
+    const isEdit = Boolean(initialData);
+    const [formData, setFormData] = useState(EMPTY_FORM);
     const [file, setFile] = useState(null);
+    const [preview, setPreview] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+
+    useEffect(() => {
+        if (!isOpen) return;
+        setFormData(initialData ? {
+            flash_title: initialData.flash_title || '',
+            price: initialData.price ?? '',
+            is_available: initialData.is_available ? 1 : 0,
+            alt_text: initialData.alt_text || '',
+        } : EMPTY_FORM);
+        setFile(null);
+        setError('');
+    }, [isOpen, initialData]);
+
+    useEffect(() => {
+        if (!file) { setPreview(null); return; }
+        const url = URL.createObjectURL(file);
+        setPreview(url);
+        return () => URL.revokeObjectURL(url);
+    }, [file]);
 
     if (!isOpen) return null;
 
@@ -23,7 +42,7 @@ const AddFlashModal = ({ isOpen, onClose, onSuccess }) => {
         e.preventDefault();
         setError('');
 
-        if (!file) {
+        if (!file && !isEdit) {
             setError('Please upload an image');
             return;
         }
@@ -35,25 +54,26 @@ const AddFlashModal = ({ isOpen, onClose, onSuccess }) => {
             data.append('price', formData.price);
             data.append('is_available', formData.is_available);
             data.append('alt_text', formData.alt_text);
-            data.append('category_id', 1);
-            data.append('flash_img', file);
+            if (!isEdit) data.append('category_id', 1);
+            if (file) data.append('flash_img', file);
 
             await onSuccess(data);
-            // reset form
-            setFormData({ flash_title: '', price: '', is_available: 1, alt_text: '' });
+            setFormData(EMPTY_FORM);
             setFile(null);
             onClose();
         } catch (err) {
-            setError('Error creating flash. Try again.');
+            setError(isEdit ? 'Error saving changes. Try again.' : 'Error creating flash. Try again.');
         } finally {
             setLoading(false);
         }
     };
 
+    const currentImage = preview || initialData?.flash_img_url;
+
     return (
         <div className="modal-overlay" onClick={onClose}>
             <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-                <h2 className="modal-title">Add Flash Design</h2>
+                <h2 className="modal-title">{isEdit ? 'Edit Flash Design' : 'Add Flash Design'}</h2>
 
                 <form className="modal-form" onSubmit={handleSubmit}>
                     <div className="modal-field">
@@ -101,12 +121,13 @@ const AddFlashModal = ({ isOpen, onClose, onSuccess }) => {
                     </div>
 
                     <div className="modal-field">
-                        <label>Image</label>
+                        <label>{isEdit ? 'Image (leave empty to keep the current one)' : 'Image'}</label>
+                        {currentImage && <img src={currentImage} alt="Preview" className="modal-preview" />}
                         <input
                             type="file"
                             accept="image/*"
-                            onChange={(e) => setFile(e.target.files[0])}
-                            required
+                            onChange={(e) => setFile(e.target.files[0] || null)}
+                            required={!isEdit}
                         />
                         {file && <p className="file-name">Selected: {file.name}</p>}
                     </div>
@@ -118,7 +139,7 @@ const AddFlashModal = ({ isOpen, onClose, onSuccess }) => {
                             Cancel
                         </button>
                         <button type="submit" className="modal-btn-submit" disabled={loading}>
-                            {loading ? 'Saving...' : 'Add Flash'}
+                            {loading ? 'Saving...' : isEdit ? 'Save changes' : 'Add Flash'}
                         </button>
                     </div>
                 </form>

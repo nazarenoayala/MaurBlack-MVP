@@ -57,7 +57,7 @@ const getAllFlashesAdmin = async (req, res) => {
 
 const createFlash = async (req, res) => {
     try {
-        const {flash_title, price, is_available, category_id} = req.body;
+        const {flash_title, price, is_available, category_id, alt_text} = req.body;
         const file = req.file;
 
         if(!flash_title || !price || !category_id || !file) {
@@ -67,6 +67,7 @@ const createFlash = async (req, res) => {
         const flashData = {
             flash_title,
             flash_img_url: file.path,
+            alt_text,
             price,
             is_available,
             category_id
@@ -88,6 +89,33 @@ const flashAvailability = async (req, res) => {
         res.status(200).json({success: true, message: 'Availability updated'});
     } catch (error) {
         console.error('Error toggling flash:', error);
+        res.status(500).json({message: 'Error updating flash'});
+    }
+};
+
+const updateFlash = async (req, res) => {
+    try {
+        const {id} = req.params;
+        const {flash_title, price, is_available, alt_text} = req.body;
+
+        if(!flash_title || price === undefined || price === '') {
+            return res.status(400).json({message: 'Missing required fields'});
+        }
+
+        const result = await adminDal.updateFlash(id, {
+            flash_title,
+            price,
+            alt_text,
+            is_available: is_available ?? 1,
+            flash_img_url: req.file ? req.file.path : null //si no hay foto nueva, se mantiene la actual
+        });
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({message: 'Flash not found'});
+        }
+        res.status(200).json({success: true, message: 'Flash updated'});
+    } catch (error) {
+        console.error('Error updating flash:', error);
         res.status(500).json({message: 'Error updating flash'});
     }
 };
@@ -130,6 +158,33 @@ const createWork = async (req, res) => {
     }
 };
 
+const updateWork = async (req, res) => {
+    try {
+        const {id} = req.params;
+        const {category_id, work_title, description, alt_text} = req.body;
+
+        if(!category_id || !work_title || !description) {
+            return res.status(400).json({message: 'Missing required fields'});
+        }
+
+        const result = await adminDal.updateWork(id, {
+            category_id,
+            work_title,
+            description,
+            alt_text,
+            work_img_url: req.file ? req.file.path : null //si no hay foto nueva, se mantiene la actual
+        });
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({message: 'Work not found'});
+        }
+        res.status(200).json({success: true, message: 'Work updated'});
+    } catch (error) {
+        console.error('Error updating work:', error);
+        res.status(500).json({message: 'Error updating work'});
+    }
+};
+
 const deleteWork = async (req, res) =>{
     try {
         const {id} = req.params;
@@ -148,7 +203,9 @@ module.exports = {
     getAllFlashesAdmin,
     createFlash,
     flashAvailability,
+    updateFlash,
     deleteFlash,
     createWork,
+    updateWork,
     deleteWork
 };

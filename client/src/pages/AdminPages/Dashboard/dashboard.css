@@ -267,3 +267,52 @@
 .btn-done:hover {
     background-color: #27ae60;
 }
+/* Boton editar (flashes, works, blog) */
+.btn-edit {
+    padding: 7px 16px;
+    background: none;
+    border: 1px solid #000;
+    color: #000;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-edit:hover {
+    background-color: #000;
+    color: #fff;
+}
+
+.card-actions {
+    flex-wrap: wrap;
+}
+
+.card-folder {
+    align-self: flex-start;
+    font-size: 0.72rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background-color: #eee;
+    color: #555;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.card-excerpt {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: pre-line;
+}
+
+.dashboard-wrapper {
+    color: #222;
+}
+
+.card-body .status-badge {
+    align-self: flex-start;
+}

@@ -31,6 +31,7 @@ const Navbar = () => {
                     <NavLink to="/work" className={({isActive}) => isActive ? "nav-link active" : "nav-link"} onClick={closeMenu}>Work</NavLink>
                     <NavLink to="/shop" className={({isActive}) => isActive ? "nav-link active" : "nav-link"} onClick={closeMenu}>Shop</NavLink>
                     <NavLink to="/events" className={({isActive}) => isActive ? "nav-link active" : "nav-link"} onClick={closeMenu}>Events</NavLink>
+                    <NavLink to="/blog" className={({isActive}) => isActive ? "nav-link active" : "nav-link"} onClick={closeMenu}>Blog</NavLink>
                     <NavLink to="/about" className={({isActive}) => isActive ? "nav-link active" : "nav-link"} onClick={closeMenu}>About</NavLink>
                       <a
                       href="https://www.instagram.com/maurblack"

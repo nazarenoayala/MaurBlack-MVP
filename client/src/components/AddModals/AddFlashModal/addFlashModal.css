@@ -124,3 +124,22 @@
     background-color: #999;
     cursor: not-allowed;
 }
+.modal-preview {
+    width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    background-color: #f0f0f0;
+    border: 1px solid #eee;
+}
+
+/* Texto oscuro dentro del modal (el body del sitio usa texto blanco) */
+.modal-box {
+    color: #222;
+}
+
+.modal-field input,
+.modal-field select,
+.modal-field textarea {
+    font-family: inherit;
+    color: #222;
+}

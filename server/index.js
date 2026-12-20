@@ -10,6 +10,8 @@ const flashRoutes = require('./routes/flash.routes');
 const authRoutes = require('./routes/auth.routes');
 const adminRoutes = require('./routes/admin.routes');
 const eventsRoutes = require('./routes/events.routes');
+const blogRoutes = require('./routes/blog.routes');
+const initDb = require('./config/initDb');
 
 const app = express();
 
@@ -23,12 +25,15 @@ app.use('/api/works', worksRoutes);
 app.use('/api/booking', bookingRoutes);
 app.use('/api/flashes', flashRoutes);
 app.use('/api/events', eventsRoutes);
+app.use('/api/blog', blogRoutes);
 
 //Rutas admin
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 
 const PORT = process.env.PORT || 4000;
+initDb();
+
 app.listen(PORT, () =>{
     console.log(`Servidor de MaurBlack corriendo por el ${PORT}`);
     

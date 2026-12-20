@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import './addWorkModal.css';
 
 const CATEGORIES = [
@@ -6,15 +6,37 @@ const CATEGORIES = [
     { id: 2, name: 'Paints Portfolio' },
 ];
 
-const AddWorkModal = ({ isOpen, onClose, onSuccess }) => {
-    const [formData, setFormData] = useState({
-        work_title: '',
-        description: '',
-        category_id: 1,
-    });
+const EMPTY_FORM = { work_title: '', description: '', category_id: 1, alt_text: '' };
+
+// Sirve para crear (sin initialData) y para editar (con initialData = work existente)
+const AddWorkModal = ({ isOpen, onClose, onSuccess, initialData = null }) => {
+    const isEdit = Boolean(initialData);
+    const [formData, setFormData] = useState(EMPTY_FORM);
     const [file, setFile] = useState(null);
+    const [preview, setPreview] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+
+    // Cada vez que se abre, carga los datos del work a editar (o limpia el form)
+    useEffect(() => {
+        if (!isOpen) return;
+        setFormData(initialData ? {
+            work_title: initialData.work_title || '',
+            description: initialData.description || '',
+            category_id: initialData.category_id || 1,
+            alt_text: initialData.alt_text || '',
+        } : EMPTY_FORM);
+        setFile(null);
+        setError('');
+    }, [isOpen, initialData]);
+
+    // Vista previa de la foto nueva
+    useEffect(() => {
+        if (!file) { setPreview(null); return; }
+        const url = URL.createObjectURL(file);
+        setPreview(url);
+        return () => URL.revokeObjectURL(url);
+    }, [file]);
 
     if (!isOpen) return null;
 
@@ -27,7 +49,7 @@ const AddWorkModal = ({ isOpen, onClose, onSuccess }) => {
         e.preventDefault();
         setError('');
 
-        if (!file) {
+        if (!file && !isEdit) {
             setError('Please upload an image');
             return;
         }
@@ -39,23 +61,25 @@ const AddWorkModal = ({ isOpen, onClose, onSuccess }) => {
             data.append('description', formData.description);
             data.append('category_id', formData.category_id);
             data.append('alt_text', formData.alt_text);
-            data.append('work_img', file);
+            if (file) data.append('work_img', file);
 
             await onSuccess(data);
-            setFormData({ work_title: '', description: '', category_id: 1, alt_text: '' });
+            setFormData(EMPTY_FORM);
             setFile(null);
             onClose();
         } catch (err) {
-            setError('Error creating work. Try again.');
+            setError(isEdit ? 'Error saving changes. Try again.' : 'Error creating work. Try again.');
         } finally {
             setLoading(false);
         }
     };
 
+    const currentImage = preview || initialData?.work_img_url;
+
     return (
         <div className="modal-overlay" onClick={onClose}>
             <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-                <h2 className="modal-title">Add Portfolio Work</h2>
+                <h2 className="modal-title">{isEdit ? 'Edit Portfolio Work' : 'Add Portfolio Work'}</h2>
 
                 <form className="modal-form" onSubmit={handleSubmit}>
                     <div className="modal-field">
@@ -80,27 +104,36 @@ const AddWorkModal = ({ isOpen, onClose, onSuccess }) => {
                     </div>
 
                     <div className="modal-field">
-                        <label>Category</label>
+                        <label>Category (folder)</label>
                         <select
                             name="category_id"
                             value={formData.category_id}
                             onChange={handleChange}
                         >
                             {CATEGORIES.map((cat) => (
-                                <option key={cat.id} value={cat.id}>
-                                    {cat.name}
-                                </option>
+                                <option key={cat.id} value={cat.id}>{cat.name}</option>
                             ))}
                         </select>
                     </div>
 
                     <div className="modal-field">
-                        <label>Image</label>
+                        <label>Alt text (optional)</label>
+                        <input
+                            type="text"
+                            name="alt_text"
+                            value={formData.alt_text}
+                            onChange={handleChange}
+                        />
+                    </div>
+
+                    <div className="modal-field">
+                        <label>{isEdit ? 'Image (leave empty to keep the current one)' : 'Image'}</label>
+                        {currentImage && <img src={currentImage} alt="Preview" className="modal-preview" />}
                         <input
                             type="file"
                             accept="image/*"
-                            onChange={(e) => setFile(e.target.files[0])}
-                            required
+                            onChange={(e) => setFile(e.target.files[0] || null)}
+                            required={!isEdit}
                         />
                         {file && <p className="file-name">Selected: {file.name}</p>}
                     </div>
@@ -112,7 +145,7 @@ const AddWorkModal = ({ isOpen, onClose, onSuccess }) => {
                             Cancel
                         </button>
                         <button type="submit" className="modal-btn-submit" disabled={loading}>
-                            {loading ? 'Saving...' : 'Add Work'}
+                            {loading ? 'Saving...' : isEdit ? 'Save changes' : 'Add Work'}
                         </button>
                     </div>
                 </form>

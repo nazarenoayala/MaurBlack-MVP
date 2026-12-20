@@ -15,6 +15,8 @@ const CustomForm = lazy(() => import('../pages/BookingPages/CustomForm/CustomFor
 const FlashSelection = lazy(() => import('../pages/BookingPages/FlashSelection/FlashSelection'));
 const Shop = lazy (() => import ('../pages/ShopPage/Shop'));
 const Events = lazy(() => import ('../pages/EventsPage/Events'));
+const Blog = lazy(() => import('../pages/BlogPage/Blog'));
+const BlogPost = lazy(() => import('../pages/BlogPostPage/BlogPost'));
 const ErrorPage = lazy(() => import('../pages/ErrorPage/ErrorPage'));
 
 //Admin pages
@@ -37,6 +39,8 @@ const AppRoutes = () => {
           <Route path="book/flash" element={<FlashSelection/>} />
           <Route path="events" element={<Events/>} />
           <Route path="shop" element={<Shop/>} />
+          <Route path="blog" element={<Blog/>} />
+          <Route path="blog/:slug" element={<BlogPost/>} />
           {/* Ruta para error 404 */}
           <Route path="*" element={<ErrorPage/>} />
         </Route>
